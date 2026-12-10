@@ -116,9 +116,9 @@ fn pal_frame_returns_expected_cpu_cycles() {
 
 #[test]
 fn vdp_runs_at_three_dots_per_two_tstates() {
-    // 3:2 phase, not the donor's 3:1: 4 T-states add 12 phase units,
-    // each dot consumes 2 → 6 dots, 0 remainder (well within one
-    // 342-dot line, so the scanline shouldn't advance yet).
+    // 3:2 phase, not 3:1: 4 T-states are 8 half-cycles, which add 24 phase
+    // units (3 per half-cycle); each dot consumes 4 → 6 dots, 0 remainder
+    // (well within one 342-dot line, so the scanline shouldn't advance yet).
     let mut cv = CvCore::<TestNtsc>::new(empty_bios(), vec![]);
     let start = cv.state.vdp.scanline();
     for _ in 0..4 {
@@ -131,8 +131,8 @@ fn vdp_runs_at_three_dots_per_two_tstates() {
 #[test]
 fn one_frame_of_tstates_is_exactly_one_vdp_frame() {
     // 228×262 T-states × 3/2 = 342×262 dots = one full NTSC frame,
-    // so the VDP scanline returns to where it started. Under the old
-    // 3:1 model the VDP would have run ~1.5 frames in this budget.
+    // so the VDP scanline returns to where it started. A 3:1 ratio would
+    // run the VDP ~1.5 frames in this budget.
     let mut cv = CvCore::<TestNtsc>::new(empty_bios(), vec![]);
     let start = cv.state.vdp.scanline();
     for _ in 0..NTSC_CPU_CYCLES_PER_FRAME {

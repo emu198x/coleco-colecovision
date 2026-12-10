@@ -1,14 +1,10 @@
 //! Shared ColecoVision wiring, statically bound by each concrete board.
 //!
-//! Fresh-write against the workspace pin-driven bus pattern (RULES.md
-//! rule 6: no Bus trait, no callback into the CPU). The donor at
-//! `Emu198x-Oldest/crates/machine-coleco-colecovision` used the
-//! deprecated `emu_core::Bus` callback and could not port directly; this
-//! file uses it as a system spec — memory map, I/O port routing, keypad
-//! multiplex, clock ratios — but the wiring is written against
-//! [`emu198x_zilog_z80::Z80`]'s public pin fields and `bus_request()` collapse,
-//! the same pattern used by `machine-sinclair-zx-spectrum-48k` and
-//! `machine-nintendo-nes`.
+//! The wiring is written against [`emu198x_zilog_z80::Z80`]'s public pin
+//! fields and `bus_request()` collapse: memory, I/O port routing, the keypad
+//! multiplex and the clock ratios live here, and the CPU is driven by
+//! inspecting its pins rather than through a bus trait or a callback into
+//! the CPU.
 //!
 //! # Hardware
 //!
@@ -43,9 +39,7 @@
 //!
 //! Uses the correct **3:2 VDP-dot-to-CPU-T-state phase clock**: the
 //! real CV crystal is 10.738635 MHz with the CPU at ÷3 and the VDP dot
-//! clock at ÷2, so the VDP advances 3 dots per 2 T-states. This
-//! replaced the donor's flat 3:1 tick model (`VDP_DOTS_PER_CPU = 3`),
-//! which ran the VDP and wall-clock 1.5× too fast. Same model as the
+//! clock at ÷2, so the VDP advances 3 dots per 2 T-states. Same model as the
 //! SG-1000 (identical TMS9918A + Z80 at the same clocks).
 
 use emu198x_ti_sn76489::{NoiseLfsr, Sn76489};
@@ -60,8 +54,7 @@ use serde_big_array::BigArray;
 /// crystal is 10.738635 MHz with the CPU at ÷3 (3.579545 MHz) and the
 /// VDP dot clock at ÷2 (5.369318 MHz), so the VDP runs **3 dots per 2
 /// CPU T-states** — the same 3:2 phase as the SG-1000 (identical
-/// TMS9918A + Z80 at the same clocks). Replaces the donor's flat 3:1
-/// approximation, which ran both the VDP and wall-clock 1.5× fast.
+/// TMS9918A + Z80 at the same clocks).
 ///
 /// Accumulated per CPU **half-cycle**, so the denominator is 4 rather than
 /// 2: three dots per four half-cycles is the same 3:2 against T-states,
@@ -533,7 +526,7 @@ impl<B: Board> Z80Machine for CvCore<B> {
         &mut self.state.cadence_hc
     }
 
-    // Per RULES.md rule 6 we drive the Z80 by inspecting its pins.
+    // The Z80 is driven by inspecting its pins.
     fn feed_interrupt_pins(&mut self) {
         // VDP INT pin drives the Z80 IRQ pin directly, fed before the tick
         // rather than after. The Z80 samples `/INT` at an instruction

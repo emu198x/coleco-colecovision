@@ -231,9 +231,9 @@ dependencies = [
 
 [[package]]
 name = "emu198x-shell"
-version = "0.44.3"
+version = "0.44.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aee922fed362c3818ef37316d5f7f20e6c7650aca18916d32b6a91887dd21ba0"
+checksum = "379391b6b7beff113822faa50967f1baaeb29bc1df6644044e4111ae6227de45"
 dependencies = [
  "cpal",
  "debug198x",
@@ -249,18 +249,18 @@ dependencies = [
 
 [[package]]
 name = "emu198x-ti-sn76489"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf469c97415d5b3c13f48e3b76e2964b2aecce82f7d5b11f51a537226ab7430e"
+checksum = "509fb0172b2aac9cee57a77e1f567228664ac9631e78f27f2da1b9f63aa6df34"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "emu198x-ti-tms9918"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1efcb631e636384ca6b766dd1c6e80cf43836ad72f525d1fb7bb8e47ee8c6610"
+checksum = "7d155af0261798c015b8fc55fb0c2b5f7de4f0fb4e9259dc7eeecbbcfa950374"
 dependencies = [
  "serde",
  "serde-big-array",
@@ -268,15 +268,15 @@ dependencies = [
 
 [[package]]
 name = "emu198x-z80-cadence"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce4a110c9f0d0335dc2e26b7b2350e077d1d691da4a5c0af3c808fa258846d87"
+checksum = "331015876d429c12d644a99fd9c58b5505619ab7e8d58d1e8dc1037ac0629ec4"
 
 [[package]]
 name = "emu198x-zilog-z80"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb7caf1f7f56be3bbbc5315162fda69cf0c30cd32701b75f3a607af612359b99"
+checksum = "476e0409015673dd241bb1f451f281546c743a9db723a8278a5a68f5cdadd565"
 dependencies = [
  "serde",
 ]
@@ -889,9 +889,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

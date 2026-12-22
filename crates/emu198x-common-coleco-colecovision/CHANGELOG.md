@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0](https://github.com/emu198x/coleco-colecovision/compare/emu198x-common-coleco-colecovision-v0.46.2...emu198x-common-coleco-colecovision-v0.47.0) - 2026-12-22
+
+### Added
+
+- [**breaking**] recognise ROMs by checksum and move to shell 0.45
+
+### Dependencies
+
+- *(deps)* bump emu198x-zilog-z80 from 0.8.0 to 0.9.0
+
 ## [0.2.0](https://github.com/emu198x/emu198x/releases/tag/machine-coleco-colecovision-v0.2.0) - 2026-06-04
 
 ### Added

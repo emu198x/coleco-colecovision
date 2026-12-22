@@ -4,14 +4,14 @@ description = "ColecoVision PAL board wiring"
 # Published, and versioned on its own, since 2026-11-02, when the
 # ColecoVision became the first family to move to its own repository
 # (knowledge/decisions/workspace-shape.md, § Amendment 2026-11-02).
-version = "0.46.2"
+version = "0.47.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 # The repository README, so crates.io shows the same page as GitHub.
 readme = "../../README.md"
 [dependencies]
-emu198x-common-coleco-colecovision = { path = "../emu198x-common-coleco-colecovision", version = "0.46.0" }
+emu198x-common-coleco-colecovision = { path = "../emu198x-common-coleco-colecovision", version = "0.47.0" }
 [dev-dependencies]
 emu198x-zilog-z80 = "0.9.0"
 [lints]

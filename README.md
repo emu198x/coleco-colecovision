@@ -34,6 +34,10 @@ The runtime crate picks between them.
 
 The crates ship no BIOS. You supply it.
 
+The runtime recognises the ROMs in MAME's `coleco` and `colecop` sets by
+checksum, so it finds them in the ROM directory as zips or loose files under any
+name.
+
 The two machine crates are the NTSC and PAL boards. Neither is chip-revision
 specific. The source says only "TMS9918-family" for the video chip and
 SN76489AN for the sound chip, and I have not checked whether other revisions

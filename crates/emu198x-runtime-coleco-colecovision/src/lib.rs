@@ -5,6 +5,7 @@
 //! it the same way it drives MSX, NES, or Spectrum.
 
 mod input;
+mod known_firmware;
 mod machine;
 mod profiles;
 mod queries;

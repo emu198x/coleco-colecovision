@@ -4,7 +4,7 @@ description = "Shared ColecoVision wiring bound to a concrete board at compile t
 # Published, and versioned on its own, since 2026-11-02, when the
 # ColecoVision became the first family to move to its own repository
 # (knowledge/decisions/workspace-shape.md, § Amendment 2026-11-02).
-version = "0.47.0"
+version = "0.47.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

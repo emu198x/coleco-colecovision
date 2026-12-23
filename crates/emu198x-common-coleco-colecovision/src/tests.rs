@@ -151,20 +151,78 @@ fn many_frames_complete_without_panic() {
     assert_eq!(cv.frame_count(), 60);
 }
 
+/// A BIOS that turns the VDP's frame interrupt on or off, then loops with the
+/// CPU's interrupts disabled. Its NMI handler counts frames at $6000.
+fn frame_counting_bios(vdp_register_1: u8) -> Vec<u8> {
+    let mut bios = empty_bios();
+    let start = [
+        0xF3, // DI
+        0x31,
+        0x00,
+        0x64, // LD SP,$6400
+        0x3E,
+        vdp_register_1,
+        0xD3,
+        0xBF, // register 1 ...
+        0x3E,
+        0x81,
+        0xD3,
+        0xBF, // ... is set
+        0x18,
+        0xFE, // JR $
+    ];
+    bios[..start.len()].copy_from_slice(&start);
+    let handler = [
+        0xF5, // PUSH AF
+        0xDB, 0xBF, // IN A,($BF): acknowledge
+        0x3A, 0x00, 0x60, // LD A,($6000)
+        0x3C, // INC A
+        0x32, 0x00, 0x60, // LD ($6000),A
+        0xF1, // POP AF
+        0xED, 0x45, // RETN
+    ];
+    bios[0x66..0x66 + handler.len()].copy_from_slice(&handler);
+    bios
+}
+
 #[test]
-fn vdp_drives_cpu_irq_at_vblank() {
-    // Run a frame and check the VDP has set its interrupt flag at
-    // some point during the frame. Final IRQ state depends on
-    // whether the CPU has acknowledged it via IM 1 RST 38h.
-    let mut cv = CvCore::<TestNtsc>::new(empty_bios(), vec![]);
-    cv.run_frame();
-    // After at least one full frame the VDP has crossed VBlank.
-    // We can't trivially assert irq == true at frame end because
-    // the BIOS-less CPU runs IM 0 and never acknowledges, leaving
-    // the line pending — but the interrupt FLAG on the VDP should
-    // be set during the frame. Test scaffolding for the real
-    // assertion when a BIOS is wired in.
-    assert!(cv.cpu_cycles() >= NTSC_CPU_CYCLES_PER_FRAME);
+fn frame_interrupt_is_not_maskable_by_the_cpu() {
+    let mut cv = CvCore::<TestNtsc>::new(frame_counting_bios(0xE0), vec![]);
+    for _ in 0..10 {
+        cv.run_frame();
+    }
+    assert_eq!(cv.peek(0x6000), 10);
+}
+
+#[test]
+fn the_vdp_can_turn_the_frame_interrupt_off() {
+    let mut cv = CvCore::<TestNtsc>::new(frame_counting_bios(0xC0), vec![]);
+    for _ in 0..10 {
+        cv.run_frame();
+    }
+    assert_eq!(cv.peek(0x6000), 0);
+}
+
+#[test]
+fn each_joystick_control_has_its_own_line() {
+    type Press = fn(&mut CvController);
+    let press: [(Press, u8); 5] = [
+        (|c| c.up = true, 0x01),
+        (|c| c.right = true, 0x02),
+        (|c| c.down = true, 0x04),
+        (|c| c.left = true, 0x08),
+        (|c| c.left_button = true, 0x40),
+    ];
+    for (set, line) in press {
+        let mut cv = CvCore::<TestNtsc>::new(empty_bios(), vec![]);
+        cv.io_write(0xC0, 0);
+        set(cv.controller1_mut());
+        assert_eq!((cv.io_read(0xFC), cv.io_read(0xFF)), (!line, 0xFF));
+        let mut cv = CvCore::<TestNtsc>::new(empty_bios(), vec![]);
+        cv.io_write(0xC0, 0);
+        set(cv.controller2_mut());
+        assert_eq!((cv.io_read(0xFC), cv.io_read(0xFF)), (0xFF, !line));
+    }
 }
 
 #[test]

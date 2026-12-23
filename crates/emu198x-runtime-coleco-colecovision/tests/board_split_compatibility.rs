@@ -81,7 +81,8 @@ fn pre_split_v5_states_replay_identical_cpu_video_audio_and_inputs() {
         assert_eq!(expected_times.len(), 3);
         assert_eq!(frames.0, expected_times);
         let machine = runtime.machine().expect("machine");
-        assert_eq!(machine.peek(0x6000), 0xB7);
+        // Controller 1 holds up (bit 0) and its left button (bit 6).
+        assert_eq!(machine.peek(0x6000), 0xBE);
         assert_eq!(machine.peek(0x6001), 0x3F);
         let pixels: Vec<u8> = machine
             .framebuffer()

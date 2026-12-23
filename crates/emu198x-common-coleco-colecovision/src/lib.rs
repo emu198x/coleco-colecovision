@@ -132,19 +132,22 @@ pub struct CvController {
 }
 
 impl CvController {
-    /// Read in joystick mode (active-low: 0 = pressed).
+    /// Read in joystick mode (active-low: 0 = pressed). Bits 0 to 3 run
+    /// clockwise from up. The often-copied "Coleco Vision Cart Info" text
+    /// lists them as left, down, right, up, but commercial games read them
+    /// in this order: Mr. Do! (1983) walks the wrong way with the other.
     fn read_joystick(&self) -> u8 {
         let mut val = 0xFF;
-        if self.left {
+        if self.up {
             val &= !0x01;
         }
-        if self.down {
+        if self.right {
             val &= !0x02;
         }
-        if self.right {
+        if self.down {
             val &= !0x04;
         }
-        if self.up {
+        if self.left {
             val &= !0x08;
         }
         if self.left_button {
@@ -365,9 +368,7 @@ impl<B: Board> CvCore<B> {
                 self.io_write(self.state.cpu.addr, self.state.cpu.data);
             }
             Some(BusOp::IntAck) => {
-                // ColecoVision uses IM 1 — the BIOS sets IM 1 during
-                // init and the VDP INT does not drive a vector; the
-                // Z80 fetches `RST 38h` via the floating bus.
+                // Nothing in the base console drives /INT or a vector.
                 self.state.cpu.data_in = 0xFF;
             }
             None => {}
@@ -528,11 +529,13 @@ impl<B: Board> Z80Machine for CvCore<B> {
 
     // The Z80 is driven by inspecting its pins.
     fn feed_interrupt_pins(&mut self) {
-        // VDP INT pin drives the Z80 IRQ pin directly, fed before the tick
-        // rather than after. The Z80 samples `/INT` at an instruction
-        // boundary during its own tick, so setting the line afterwards
-        // hands it the VDP's state from the previous half-cycle.
-        self.state.cpu.irq = self.state.vdp.interrupt;
+        // The VDP's interrupt output drives the Z80's /NMI, so `DI` cannot
+        // hold off a frame interrupt; only the VDP's own enable bit can
+        // (ColecoVision Technical Manual, 1982). Nothing in the base console
+        // drives /INT. The line is fed before the tick because the Z80
+        // samples it during its own tick.
+        self.state.cpu.nmi = self.state.vdp.interrupt;
+        self.state.cpu.irq = false;
     }
 
     fn tick_cpu_and_bus(&mut self) {

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.1](https://github.com/emu198x/coleco-colecovision/compare/emu198x-machine-coleco-colecovision-pal-v0.47.0...emu198x-machine-coleco-colecovision-pal-v0.47.1) - 2026-12-23
+
+### Dependencies
+
+- updated the following local packages: emu198x-common-coleco-colecovision
+
 ## [0.47.0](https://github.com/emu198x/coleco-colecovision/compare/emu198x-machine-coleco-colecovision-pal-v0.46.2...emu198x-machine-coleco-colecovision-pal-v0.47.0) - 2026-12-22
 
 ### Added

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.3](https://github.com/emu198x/coleco-colecovision/compare/emu198x-common-coleco-colecovision-v0.47.2...emu198x-common-coleco-colecovision-v0.47.3) - 2026-12-30
+
+### Performance
+
+- run the ColecoVision with 67% less processor time
+
 ## [0.47.2](https://github.com/emu198x/coleco-colecovision/compare/emu198x-common-coleco-colecovision-v0.47.1...emu198x-common-coleco-colecovision-v0.47.2) - 2026-12-30
 
 ### Performance

@@ -247,3 +247,147 @@ fn keypad_read_routes_to_correct_controller() {
     assert_eq!(c1 & 0x0F, KeypadKey::K5.encode());
     assert_eq!(c2 & 0x0F, KeypadKey::K7.encode());
 }
+
+/// Run two machines through the same random program: one with
+/// [`CvCore::run_ahead`], one stepping every chip.
+#[test]
+fn running_ahead_matches_stepping_every_chip() {
+    let (mut frames, mut interrupts, mut heard) = (0, 0, 0);
+    for seed in 1..=12_u64 {
+        let mut state = 0x5EED_3713 * seed;
+        let mut rng = move |n: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 20) % n
+        };
+        let (f, i, h) = if seed % 2 == 0 {
+            race::<TestNtsc>(seed, &mut rng)
+        } else {
+            race::<TestPal>(seed, &mut rng)
+        };
+        frames += f;
+        interrupts += i;
+        heard += h;
+    }
+    assert!(
+        frames > 60 && interrupts > 120 && heard > 10_000,
+        "too little: {frames} frames, {interrupts} interrupts, {heard} samples"
+    );
+}
+
+/// How much happened: frames, interrupts and samples that were not silent.
+fn race<B: Board>(seed: u64, rng: &mut impl FnMut(u64) -> u64) -> (u32, u32, usize) {
+    let (mut frames, mut heard) = (0, 0);
+    let rom = random_rom(rng);
+    let make = || CvCore::<B>::new(rom.clone(), vec![]);
+    let (mut ahead, mut stepped) = (make(), make());
+    for turn in 0..900 {
+        let limit = [1 + rng(8), 1 + rng(300), 1 + rng(9_000)][rng(3) as usize];
+        let target = ahead.state.cpu_cycles + limit;
+        ahead.state.native_frame_ready = false;
+        stepped.state.native_frame_ready = false;
+        while ahead.state.cpu_cycles < target && !ahead.state.native_frame_ready {
+            ahead.run_ahead(target - ahead.state.cpu_cycles);
+        }
+        while stepped.state.cpu_cycles < target && !stepped.state.native_frame_ready {
+            stepped.tick_cpu_cycle();
+        }
+        let place = |m: &CvCore<B>| {
+            (
+                m.state.cpu_cycles,
+                m.state.native_frame_ready,
+                m.state.cadence_hc,
+            )
+        };
+        assert_eq!(
+            place(&ahead),
+            place(&stepped),
+            "seed {seed}, turn {turn}: where it stopped"
+        );
+        assert!(
+            postcard::to_allocvec(&ahead).expect("saves")
+                == postcard::to_allocvec(&stepped).expect("saves"),
+            "seed {seed}, turn {turn}: saved state"
+        );
+        assert!(
+            ahead.framebuffer() == stepped.framebuffer(),
+            "seed {seed}, turn {turn}: picture"
+        );
+        if stepped.state.native_frame_ready || rng(20) == 0 {
+            frames += u32::from(stepped.state.native_frame_ready);
+            let sound = stepped.take_audio_buffer();
+            assert_eq!(ahead.take_audio_buffer(), sound);
+            heard += sound.iter().filter(|&&sample| sample != 0.0).count();
+        }
+    }
+    let pc = stepped.state.cpu.regs.pc;
+    assert!(pc < 0x2000, "seed {seed} left its program: {pc:04X}");
+    let interrupts = u32::from(u16::from_le_bytes([
+        stepped.mem_read(0x7200),
+        stepped.mem_read(0x7201),
+    ]));
+    (frames, interrupts, heard)
+}
+
+/// Random use of the VDP, PSG and controllers, with delays and HALTs, under the
+/// VDP's interrupt.
+fn random_rom(rng: &mut impl FnMut(u64) -> u64) -> Vec<u8> {
+    fn out(code: &mut Vec<u8>, port: u8, value: u8) {
+        code.extend([0x3E, value, 0xD3, port]); // LD A,value : OUT (port),A
+    }
+    let mut rom = vec![0; 0x2000];
+    rom[..3].copy_from_slice(&[0xC3, 0x00, 0x01]); // JP $0100
+    let mut code = vec![0x31, 0xF0, 0x73]; // LD SP,$73F0
+    for value in [0xE0, 0x81] {
+        out(&mut code, 0xBF, value); // Display and VDP interrupt on
+    }
+    code.push(0xFB); // EI
+    let start = 0x100 + code.len() as u16;
+    while code.len() < 0x1A00 {
+        match rng(16) {
+            0 | 1 => out(&mut code, 0xBE, rng(256) as u8), // VRAM
+            2 | 3 => {
+                // A VDP register, with its interrupt mostly on, or an address
+                let register = rng(8) as u8;
+                let value = match register {
+                    1 => [0x60, 0x60, 0x60, 0x40][rng(4) as usize] | rng(4) as u8,
+                    _ => rng(256) as u8,
+                };
+                let command = [0x80 | register, rng(0x80) as u8][rng(2) as usize];
+                out(&mut code, 0xBF, value);
+                out(&mut code, 0xBF, command);
+            }
+            4 | 5 => out(&mut code, 0xFF, rng(256) as u8), // PSG
+            6 | 7 => {
+                let ports = [0xBE, 0xBF, 0xFC, 0xFF];
+                let port = ports[rng(ports.len() as u64) as usize];
+                code.extend([0xDB, port, 0x32, rng(256) as u8, 0x70]);
+            }
+            8 => {
+                // Make sure of an interrupt, then HALT: DI : IN A,(status)
+                code.extend([0xF3, 0xDB, 0xBF]);
+                for value in [0xE0, 0x81] {
+                    out(&mut code, 0xBF, value);
+                }
+                code.extend([0xFB, 0x76]); // EI : HALT
+            }
+            9 => code.push([0xF3, 0xFB, 0xFB][rng(3) as usize]), // DI or EI
+            10 => out(&mut code, [0x80, 0xC0][rng(2) as usize], 0), // Keypad or stick
+            // LD B,n : DJNZ
+            _ => code.extend([0x06, 1 + rng(255) as u8, 0x10, 0xFE]),
+        }
+    }
+    let [lo, hi] = start.to_le_bytes();
+    code.extend([0xC3, lo, hi]);
+    rom[0x100..0x100 + code.len()].copy_from_slice(&code);
+    rom[0x66..0x69].copy_from_slice(&[0xC3, 0x00, 0x1D]); // JP $1D00
+    // Count the interrupt, read the VDP's status and return.
+    // PUSH AF : PUSH HL : LD HL,(n) : INC HL : LD (n),HL : IN A,(status)
+    let mut handler = vec![
+        0xF5, 0xE5, 0x2A, 0x00, 0x72, 0x23, 0x22, 0x00, 0x72, 0xDB, 0xBF,
+    ];
+    handler.extend([0xE1, 0xF1, 0xED, 0x45]); // POP HL : POP AF : return
+    rom[0x1D00..0x1D00 + handler.len()].copy_from_slice(&handler);
+    rom
+}

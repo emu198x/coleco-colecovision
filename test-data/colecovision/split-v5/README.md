@@ -15,3 +15,8 @@ from /INT to /NMI and the joystick lines were put in the right order. The
 guest runs with interrupts disabled, so its NMI handler had never run. Now it
 does, and it reads "up" on bit 0. The starting states, video, audio and times
 are still the original recordings.
+
+They were re-recorded again for emu198x-ti-sn76489 0.1.3, which keeps only the
+newest frame of the per-channel samples that nothing here takes. The recording
+used the machine code from before the Z80 ran ahead, and those four lists are
+the only bytes that changed.

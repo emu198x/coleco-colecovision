@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.4](https://github.com/emu198x/coleco-colecovision/compare/emu198x-machine-coleco-colecovision-ntsc-v0.47.3...emu198x-machine-coleco-colecovision-ntsc-v0.47.4) - 2026-12-31
+
+### Fixed
+
+- play noise at the right speed on the ColecoVision
+
 ## [0.47.3](https://github.com/emu198x/coleco-colecovision/compare/emu198x-machine-coleco-colecovision-ntsc-v0.47.2...emu198x-machine-coleco-colecovision-ntsc-v0.47.3) - 2026-12-30
 
 ### Performance

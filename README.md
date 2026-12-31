@@ -142,9 +142,10 @@ fails without it.
 state without an enum tag, which preserves version 5 bytes. Each concrete
 board rejects a state from the other board, and checks region, raster budget
 and height when it deserializes. Version 6 stores a cartridge that was
-accepted before the BIOS was loaded. The frozen version 5 states still load,
-and a version 5 save that was empty reads as empty, because the cartridge
-bytes were never saved.
+accepted before the BIOS was loaded. Version 7 has the same layout, and marks
+saves whose SN76489 holds its noise clock. The frozen version 5 states still
+load, and a version 5 save that was empty reads as empty, because the
+cartridge bytes were never saved.
 
 ## Releases and licence
 
